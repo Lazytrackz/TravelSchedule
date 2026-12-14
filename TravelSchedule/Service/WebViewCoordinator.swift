@@ -18,7 +18,7 @@ import WebKit
     
     //MARK: - Properties
     
-    var webView: WKWebView?
+    var webView: WKWebView!
     var isLoading = false
     
     //MARK: - Init
