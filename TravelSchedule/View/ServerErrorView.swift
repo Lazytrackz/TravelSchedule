@@ -22,7 +22,7 @@ struct ServerErrorView: View {
                 Spacer()
                 Text("Ошибка сервера")
                     .font(.system(size: 24, weight: .bold))
-                    .foregroundColor(.ypBlackIOS)
+                    .foregroundStyle(.ypBlackIOS)
                 Spacer()
             }
             Spacer()

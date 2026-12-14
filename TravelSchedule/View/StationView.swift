@@ -49,7 +49,7 @@ struct StationView: View {
                                 HStack {
                                     Text(station)
                                         .font(.system(size: 17, weight: .regular))
-                                        .foregroundColor(.ypBlackIOSDark)
+                                        .foregroundStyle(.ypBlackIOSDark)
                                         .background(.ypWhiteIOSDark)
                                     Spacer()
                                     Image(colorScheme == .dark ? .pointerDark : .pointerLight)
@@ -77,7 +77,7 @@ struct StationView: View {
                     Spacer()
                     Text("Станция не найдена")
                         .font(.system(size: 24, weight: .bold))
-                        .foregroundColor(.ypBlackIOSDark)
+                        .foregroundStyle(.ypBlackIOSDark)
                     Spacer()
                 }
             }else {

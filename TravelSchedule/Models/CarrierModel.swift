@@ -1,8 +1,8 @@
 //
-//  CarrierModel.swift
+//  CarrierModel2.swift
 //  TravelSchedule
 //
-//  Created by Aleksey Kosichenko on 24.11.2026.
+//  Created by Aleksey Kosichenko on 08.12.2026.
 //
 
 import Foundation
@@ -12,10 +12,8 @@ import Foundation
 struct CarrierModel: Hashable, Identifiable {
     let id = UUID()
     let carrierLogo: String
+    let carrierLogoLarge: String
     let carrierName: String
-    let departureDate: String
-    let departureTime: String
-    let arrivalTime: String
-    let transfer: String
-    let duration: String
+    let email: String
+    let phoneNumber: String
 }
