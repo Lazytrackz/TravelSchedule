@@ -15,7 +15,7 @@ struct SearchBar: View {
     
     //MARK: - State properties
     
-    @State var isSearching: Bool = false
+    @State private var isSearching: Bool = false
     
     
     //MARK: - Binding properties
@@ -33,7 +33,7 @@ struct SearchBar: View {
         HStack (spacing: 0) {
             HStack (spacing: 0) {
                 HStack {
-                    TextField("", text: $searchText, prompt: Text(placeholder).foregroundColor(.ypGrayIOS))
+                    TextField("", text: $searchText, prompt: Text(placeholder).foregroundStyle(.ypGrayIOS))
                         .font(.system(size: 17))
                         .padding(.leading, 8)
                         .autocorrectionDisabled(true)
@@ -51,29 +51,29 @@ struct SearchBar: View {
                             Image(systemName: "magnifyingglass")
                                 .resizable()
                                 .frame(width: 17, height: 17)
-                                .foregroundColor(searchText.count > 0 ? .ypBlackIOS : .ypGrayIOS)
+                                .foregroundStyle(searchText.count > 0 ? .ypBlackIOS : .ypGrayIOS)
                         }else {
                             Image(systemName: "magnifyingglass")
                                 .resizable()
                                 .frame(width: 17, height: 17)
-                                .foregroundColor(searchText.count > 0 ? .ypWhiteIOS : .ypGrayIOS)
+                                .foregroundStyle(searchText.count > 0 ? .ypWhiteIOS : .ypGrayIOS)
                             
                         }
                         Spacer()
                         if searchText.count > 0 {
                             Button(action: { searchText = "" }, label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .foregroundColor(.ypGrayIOS)
+                                    .foregroundStyle(.ypGrayIOS)
                                     .padding(.vertical)
                             })
                         }
                     }.padding(.horizontal, 10)
-                        .foregroundColor(.ypGrayIOS)
+                        .foregroundStyle(.ypGrayIOS)
                 )
             }
             .frame(height: 37)
             .background(Color(red: 118.0/255, green: 118.0/255, blue: 128.0/255).opacity(0.12))
-            .cornerRadius(10)
+            .clipShape(RoundedRectangle(cornerRadius: 10))
             
             if isSearching {
                 Button(action: {
@@ -84,7 +84,7 @@ struct SearchBar: View {
                     
                 }, label: {
                     Text("Отмена")
-                        .foregroundColor(.blue)
+                        .foregroundStyle(.ypBlueIOS)
                         .padding(.leading, 14)
                 })
             }

@@ -14,7 +14,8 @@ import OpenAPIURLSession
 enum MainViewNavigationList: Hashable {
     case whereView
     case fromView
-    case carrierView
+    case scheduleView
+    case userAgreementView
 }
 
 //MARK: - ContentView
@@ -34,6 +35,9 @@ struct ContentView: View {
     @State private var isButtonClick: Bool = false
     @State private var direction: String = ""
     @State private var path: NavigationPath = NavigationPath()
+    @State private var storyCollectionViewModel = StoryViewModel()
+    @State private var showModal = false
+    @State private var currentStory: [StoryModel] = []
     
     //MARK: - Private properties
     
@@ -47,32 +51,52 @@ struct ContentView: View {
     //MARK: - Body
     
     var body: some View {
+        let rows = [
+            GridItem(.fixed(140))
+        ]
         NavigationStack(path: $path) {
             ZStack {
                 TabView {
-                    VStack{
+                    VStack {
                         if !isInternetError && !isServerError {
-                            VStack() {
+                            VStack {
+                                ScrollView (.horizontal, showsIndicators: false) {
+                                    LazyHGrid(rows: rows , alignment: .center, spacing: 12) {
+                                        ForEach($storyCollectionViewModel.storiesCollection) { $stories in
+                                            StoryCell(storyCollectionModel: stories)
+                                                .onTapGesture {
+                                                    currentStory = stories.story
+                                                    showModal = true
+                                                    stories.isShowed = true
+                                                }
+                                                .fullScreenCover(isPresented: $showModal) {
+                                                    StoriesFeedView(showModal: $showModal, stories: $currentStory)
+                                                }
+                                        }
+                                    }
+                                }
+                                .padding(.bottom, 44)
+                                
                                 ZStack() {
                                     RoundedRectangle(cornerRadius: 20)
-                                        .foregroundColor(.ypBlueIOS)
+                                        .foregroundStyle(.ypBlueIOS)
                                     HStack() {
                                         VStack() {
-                                            TextField("", text: $whereTextField, prompt: Text(isButtonClick ? fromButtonPlaceholder : whereButtonPlaceholder).foregroundColor(.ypGrayIOS))
+                                            TextField("", text: $whereTextField, prompt: Text(isButtonClick ? fromButtonPlaceholder : whereButtonPlaceholder).foregroundStyle(.ypGrayIOS))
                                                 .multilineTextAlignment(.leading)
                                                 .padding()
                                                 .font(.system(size: 17, weight: .regular))
-                                                .foregroundColor(.ypBlackIOS)
+                                                .foregroundStyle(.ypBlackIOS)
                                                 .disabled(true)
                                                 .contentShape(Rectangle())
                                                 .onTapGesture {
                                                     path.append(MainViewNavigationList.whereView)
                                                 }
-                                            TextField("", text: $fromTextField, prompt: Text(isButtonClick ? whereButtonPlaceholder : fromButtonPlaceholder).foregroundColor(.ypGrayIOS))
+                                            TextField("", text: $fromTextField, prompt: Text(isButtonClick ? whereButtonPlaceholder : fromButtonPlaceholder).foregroundStyle(.ypGrayIOS))
                                                 .multilineTextAlignment(.leading)
                                                 .padding()
                                                 .font(.system(size: 17, weight: .regular))
-                                                .foregroundColor(.ypBlackIOS)
+                                                .foregroundStyle(.ypBlackIOS)
                                                 .disabled(true)
                                                 .contentShape(Rectangle())
                                                 .onTapGesture {
@@ -80,7 +104,7 @@ struct ContentView: View {
                                                 }
                                         }
                                         .background(.ypWhiteIOS)
-                                        .cornerRadius(20)
+                                        .clipShape(RoundedRectangle(cornerRadius: 20))
                                         
                                         Button(action: {
                                             isButtonClick.toggle()
@@ -107,12 +131,12 @@ struct ContentView: View {
                                 if !whereTextField.isEmpty && !fromTextField.isEmpty {
                                     Button(action: {
                                         self.direction = "\(whereTextField) → \(fromTextField)"
-                                        path.append(MainViewNavigationList.carrierView)
+                                        path.append(MainViewNavigationList.scheduleView)
                                     }) {
                                         Text("Найти")
                                             .frame(width: 150, height: 60)
                                             .font(.system(size: 17, weight: .bold))
-                                            .foregroundColor(.ypWhiteIOS)
+                                            .foregroundStyle(.ypWhiteIOS)
                                             .background(.ypBlueIOS)
                                             .cornerRadius(16)
                                             .contentShape(Rectangle())
@@ -122,9 +146,9 @@ struct ContentView: View {
                             }
                             .padding(.leading, 16)
                             .padding(.trailing, 16)
-                            .padding(.top, 208)
-                            .padding(.bottom, 432)
+                            .padding(.bottom, 349)
                             .background(.ypWhiteIOSDark)
+                            
                         }else {
                             VStack{
                                 Spacer()
@@ -137,6 +161,8 @@ struct ContentView: View {
                             }
                         }
                     }
+                    .padding(.top, 24)
+                    
                     .tabItem {
                         Image(colorScheme == .dark ? .tabBarMainDark : .tabBarMainLight)
                     }
@@ -144,8 +170,7 @@ struct ContentView: View {
                         Spacer()
                         HStack{
                             Spacer()
-                            Text("Настройки")
-                                .background(.ypWhiteIOSDark)
+                            SettingsView(path: $path)
                             Spacer()
                         }
                         Spacer()
@@ -162,14 +187,17 @@ struct ContentView: View {
                         .padding(.top, 651)
                 }
             }
+            
             .navigationDestination(for: MainViewNavigationList.self) { view in
                 switch view {
                 case .whereView:
                     DestinationView(path: $path, destination: $whereTextField)
                 case .fromView:
                     DestinationView(path: $path, destination: $fromTextField)
-                case .carrierView:
-                    CarriersView(direction: $direction,  path: $path)
+                case .scheduleView:
+                    ScheduleView(direction: $direction,  path: $path)
+                case .userAgreementView:
+                    UserAgreementView()
                 }
             }
             .navigationTitle("")

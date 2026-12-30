@@ -42,7 +42,7 @@ struct ScheduleFilterView: View {
     @State private var isEveningCheck = false
     @State private var isNightCheck = false
     @State private var isButtonShow = false
-    @State private var carrierViewModel = CarrierViewModel()
+    @State private var carrierViewModel = ScheduleViewModel()
     
     //MARK: - Binding properties
     
@@ -67,7 +67,7 @@ struct ScheduleFilterView: View {
                         HStack(){
                             Text("Время отправления")
                                 .font(.system(size: 24, weight: .bold))
-                                .foregroundColor(.ypBlackIOSDark)
+                                .foregroundStyle(.ypBlackIOSDark)
                             Spacer()
                         }
                         .padding(.bottom, 35)
@@ -75,7 +75,7 @@ struct ScheduleFilterView: View {
                             HStack(){
                                 Text("Утро \(DepartureTimeFrom.morning) - \(DepartureTimeTo.morning)")
                                     .font(.system(size: 17, weight: .regular))
-                                    .foregroundColor(.ypBlackIOSDark)
+                                    .foregroundStyle(.ypBlackIOSDark)
                                 Spacer()
                                 if colorScheme == .light {
                                     Image(isMorningCheck ? .markedCheckboxLight : .emptyCheckboxLight)
@@ -94,7 +94,7 @@ struct ScheduleFilterView: View {
                             HStack(){
                                 Text("День \(DepartureTimeFrom.day) - \(DepartureTimeTo.day)")
                                     .font(.system(size: 17, weight: .regular))
-                                    .foregroundColor(.ypBlackIOSDark)
+                                    .foregroundStyle(.ypBlackIOSDark)
                                 Spacer()
                                 if colorScheme == .light {
                                     Image(isDayCheck ? .markedCheckboxLight : .emptyCheckboxLight)
@@ -113,7 +113,7 @@ struct ScheduleFilterView: View {
                             HStack(){
                                 Text("Вечер \(DepartureTimeFrom.evening) - \(DepartureTimeTo.evening)")
                                     .font(.system(size: 17, weight: .regular))
-                                    .foregroundColor(.ypBlackIOSDark)
+                                    .foregroundStyle(.ypBlackIOSDark)
                                 Spacer()
                                 if colorScheme == .light {
                                     Image(isEveningCheck ? .markedCheckboxLight : .emptyCheckboxLight)
@@ -132,7 +132,7 @@ struct ScheduleFilterView: View {
                             HStack(){
                                 Text("Ночь \(DepartureTimeFrom.night) - \(DepartureTimeTo.night)")
                                     .font(.system(size: 17, weight: .regular))
-                                    .foregroundColor(.ypBlackIOSDark)
+                                    .foregroundStyle(.ypBlackIOSDark)
                                 Spacer()
                                 if colorScheme == .light {
                                     Image(isNightCheck ? .markedCheckboxLight : .emptyCheckboxLight)
@@ -154,7 +154,7 @@ struct ScheduleFilterView: View {
                         HStack(){
                             Text("Показывать варианты с пересадками")
                                 .font(.system(size: 24, weight: .bold))
-                                .foregroundColor(.ypBlackIOSDark)
+                                .foregroundStyle(.ypBlackIOSDark)
                             Spacer()
                         }
                         .padding(.bottom, 35)
@@ -208,9 +208,9 @@ struct ScheduleFilterView: View {
                             Text("Применить")
                                 .frame(width: 343, height: 60)
                                 .font(.system(size: 17, weight: .bold))
-                                .foregroundColor(.ypWhiteIOS)
+                                .foregroundStyle(.ypWhiteIOS)
                                 .background(.ypBlueIOS)
-                                .cornerRadius(16)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
                                 .contentShape(Rectangle())
                         }
                         .padding(.bottom, 24)

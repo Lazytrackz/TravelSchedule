@@ -16,16 +16,17 @@ enum CarrierViewNavigationList: Hashable {
 
 //MARK: - CarriersView
 
-struct CarriersView: View {
+struct ScheduleView: View {
     
     //MARK: - State properties
     
     @State private var isInternetError: Bool = false
     @State private var isServerError: Bool = false
-    @State private var carrierViewModel = CarrierViewModel()
+    @State private var carrierViewModel = ScheduleViewModel()
     @State private var intervals: [(String, String)] = []
     @State private var isFiltered = false
     @State private var isTransfer = false
+    @State private var carrierInfo: CarrierModel = .init(carrierLogo: "", carrierLogoLarge: "", carrierName: "", email: "", phoneNumber: "")
     
     //MARK: - Binding properties
     
@@ -41,19 +42,20 @@ struct CarriersView: View {
                 VStack {
                     Text(direction)
                         .font(.system(size: 24, weight: .bold))
-                        .foregroundColor(.ypBlackIOSDark)
+                        .foregroundStyle(.ypBlackIOSDark)
                         .multilineTextAlignment(.leading)
                     
                     ZStack {
                         VStack {
-                            if !carrierViewModel.filteredCarriers.isEmpty {
+                            if !carrierViewModel.filteredSchedule.isEmpty {
                                 List {
-                                    ForEach(carrierViewModel.filteredCarriers) { carrier in
-                                        CarriersRow(carrier: carrier)
-                                    }
-                                    .contentShape(Rectangle())
-                                    .onTapGesture {
-                                        path.append(CarrierViewNavigationList.carrierInfoView)
+                                    ForEach(carrierViewModel.filteredSchedule) { result in
+                                        ScheduleRow(schedule: result)
+                                            .contentShape(Rectangle())
+                                            .onTapGesture {
+                                                carrierInfo = result.carrier
+                                                path.append(CarrierViewNavigationList.carrierInfoView)
+                                            }
                                     }
                                     .listRowBackground(Color.ypWhiteIOSDark)
                                     .listRowSeparator(.hidden)
@@ -68,7 +70,7 @@ struct CarriersView: View {
                                     Spacer()
                                     Text("Вариантов нет")
                                         .font(.system(size: 24, weight: .bold))
-                                        .foregroundColor(.ypBlackIOSDark)
+                                        .foregroundStyle(.ypBlackIOSDark)
                                     Spacer()
                                 }
                                 .background(.ypWhiteIOSDark)
@@ -90,7 +92,7 @@ struct CarriersView: View {
                                         Spacer()
                                         Text("Уточнить время")
                                             .font(.system(size: 17, weight: .bold))
-                                            .foregroundColor(.ypWhiteIOS)
+                                            .foregroundStyle(.ypWhiteIOS)
                                             .contentShape(Rectangle())
                                         if isFiltered {
                                             Image(.filterOn)
@@ -100,7 +102,7 @@ struct CarriersView: View {
                                     Spacer()
                                 }
                                 .background(.ypBlueIOS)
-                                .cornerRadius(16)
+                                .clipShape(RoundedRectangle(cornerRadius: 16))
                                 .frame(height: 60)
                             }
                             .padding(.bottom, 24)
@@ -110,9 +112,7 @@ struct CarriersView: View {
                     
                 }
                 .background(.ypWhiteIOSDark)
-                .padding(.top, 16)
-                .padding(.leading, 16)
-                .padding(.trailing, 16)
+                .padding([.top, .horizontal], 16)
                 
             }else {
                 VStack{
@@ -134,7 +134,7 @@ struct CarriersView: View {
             case .scheduleFilterView:
                 ScheduleFilterView(path: $path, isTransfer: $isTransfer, direction: $direction, intervals: $intervals, isFiltered: $isFiltered)
             case .carrierInfoView:
-                CarrierInfoView()
+                CarrierInfoView(carrierInfo: $carrierInfo)
             }
         }
         .navigationTitle("")
@@ -149,5 +149,5 @@ struct CarriersView: View {
 //MARK: - Preview
 
 #Preview {
-    CarriersView(direction: .constant("dfdf"), path: .constant(NavigationPath()))
+    ScheduleView(direction: .constant("dfdf"), path: .constant(NavigationPath()))
 }

@@ -51,7 +51,7 @@ struct DestinationView: View {
                                     HStack {
                                         Text(destination.city)
                                             .font(.system(size: 17, weight: .regular))
-                                            .foregroundColor(.ypBlackIOSDark)
+                                            .foregroundStyle(.ypBlackIOSDark)
                                         Spacer()
                                         Image(colorScheme == .dark ? .pointerDark : .pointerLight)
                                     }
@@ -78,7 +78,7 @@ struct DestinationView: View {
                     Spacer()
                     Text("Город не найден")
                         .font(.system(size: 24, weight: .bold))
-                        .foregroundColor(.ypBlackIOSDark)
+                        .foregroundStyle(.ypBlackIOSDark)
                     Spacer()
                 }
             }else {
@@ -96,7 +96,7 @@ struct DestinationView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Выбор города").font(.system(size: 17, weight: .bold))
-                    .foregroundColor(.ypBlackIOSDark)
+                    .foregroundStyle(.ypBlackIOSDark)
             }
         }
         .onAppear {
