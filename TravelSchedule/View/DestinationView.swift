@@ -20,13 +20,19 @@ struct DestinationView: View {
     @State private var isInternetError: Bool = false
     @State private var isServerError: Bool = false
     @State private var searchText = ""
-    @State private var viewModel = DestinationViewModel()
     @State private var isShowingStationView = false
+    
+    //MARK: - ObservedObjects
+    
+    @ObservedObject var viewModel: DestinationViewModel
+    @ObservedObject var stationViewModel: StationViewModel
+    @ObservedObject var contentViewModel: ContentViewModel
+    @ObservedObject var networkMonitor: NetworkMonitor
     
     //MARK: - Binding properties
     
     @Binding var path: NavigationPath
-    @Binding var destination: String
+    @Binding var isFrom: Bool
     
     //MARK: - Private properties
     
@@ -40,57 +46,66 @@ struct DestinationView: View {
     //MARK: - Body
     
     var body: some View {
-        VStack{
-            if !isInternetError && !isServerError {
-                SearchBar(searchText: $searchText)
-                if !filteredCities.isEmpty {
-                    HStack {
-                        List {
-                            ForEach(filteredCities) { destination in
-                                ZStack {
-                                    HStack {
-                                        Text(destination.city)
-                                            .font(.system(size: 17, weight: .regular))
-                                            .foregroundStyle(.ypBlackIOSDark)
-                                        Spacer()
-                                        Image(colorScheme == .dark ? .pointerDark : .pointerLight)
+        ZStack {
+            VStack {
+                if networkMonitor.isConnected && !viewModel.isServerError {
+                    SearchBar(searchText: $searchText)
+                    if !filteredCities.isEmpty {
+                        HStack {
+                            List {
+                                ForEach(filteredCities) { destination in
+                                    ZStack {
+                                        HStack {
+                                            Text(destination.city)
+                                                .font(.system(size: 17, weight: .regular))
+                                                .foregroundStyle(.ypBlackIOSDark)
+                                            Spacer()
+                                            Image(colorScheme == .dark ? .pointerDark : .pointerLight)
+                                        }
+                                        
+                                        .background(.ypWhiteIOSDark)
                                     }
                                     .background(.ypWhiteIOSDark)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture {
+                                        isFrom ? (contentViewModel.fromTextField = destination.city) : (contentViewModel.toTextField = destination.city)
+                                        
+                                        stationViewModel.stations = destination.stations
+                                        path.append(MainViewNavigationList.stationView)
+                                    }
+                                    .listRowBackground(Color.ypWhiteIOSDark)
+                                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 18))
                                 }
                                 .background(.ypWhiteIOSDark)
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    self.destination = destination.city
-                                    path.append(destination.station)
-                                }
-                                .listRowBackground(Color.ypWhiteIOSDark)
-                                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 18))
+                                .listRowSeparator(.hidden)
+                                .frame(height: 60)
                             }
                             .background(.ypWhiteIOSDark)
-                            .listRowSeparator(.hidden)
-                            .frame(height: 60)
+                            .listStyle(.plain)
+                            .scrollIndicators(.hidden)
                         }
-                        .background(.ypWhiteIOSDark)
-                        .listStyle(.plain)
-                        .scrollIndicators(.hidden)
+                    }else {
+                        Spacer()
+                        Text("Город не найден")
+                            .font(.system(size: 24, weight: .bold))
+                            .foregroundStyle(.ypBlackIOSDark)
+                        Spacer()
                     }
                 }else {
-                    Spacer()
-                    Text("Город не найден")
-                        .font(.system(size: 24, weight: .bold))
-                        .foregroundStyle(.ypBlackIOSDark)
-                    Spacer()
-                }
-            }else {
-                VStack{
-                    if isInternetError {
-                        InternetErrorView()
-                    } else {
-                        ServerErrorView()
+                    VStack{
+                        if !networkMonitor.isConnected {
+                            InternetErrorView()
+                        } else {
+                            ServerErrorView()
+                        }
+                        Spacer()
                     }
-                    Spacer()
                 }
             }
+            .opacity(viewModel.isLoading ? 0 : 1)
+            ProgressView("Загрузка...")
+                .progressViewStyle(CircularProgressViewStyle(tint: .ypBlueIOS))
+                .opacity(viewModel.isLoading ? 1 : 0)
         }
         .background(.ypWhiteIOSDark)
         .toolbar {
@@ -102,8 +117,9 @@ struct DestinationView: View {
         .onAppear {
             UISearchBar.appearance().showsCancelButton = false
         }
-        .navigationDestination(for: [String].self) { stations in
-            StationView(stations: stations, station: $destination, path: $path)
+        .task {
+            viewModel.isLoading ? viewModel.fetchStationList() : nil
+            await networkMonitor.isOnline()
         }
     }
 }
@@ -111,5 +127,5 @@ struct DestinationView: View {
 //MARK: - Preview
 
 #Preview {
-    DestinationView(path: .constant(NavigationPath()), destination: .constant("abc"))
+    DestinationView(viewModel: DestinationViewModel(), stationViewModel: StationViewModel(), contentViewModel: ContentViewModel(), networkMonitor: NetworkMonitor(), path: .constant(NavigationPath()) , isFrom: .constant(true))
 }

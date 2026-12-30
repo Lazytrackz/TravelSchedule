@@ -1,41 +1,38 @@
 //
-//  WebViewModel.swift
+//  WebViewCoordinator.swift
 //  TravelSchedule
 //
-//  Created by Aleksey Kosichenko on 11.12.2026.
+//  Created by Aleksey Kosichenko on 12.12.2026.
 //
 
-
-import SwiftUI
+import UIKit
 import WebKit
+import Combine
 
 //MARK: - WebViewModel
 
-struct WebViewModel: UIViewRepresentable {
+@MainActor
+final class WebViewModel: UIViewController, ObservableObject {
     
-    //MARK: - Properties
+    //MARK: - Published properties
     
-    let url: URL?
+    @Published var webView: WKWebView?
+    @Published var isLoading = false
     
-    //MARK: - Methods
+    //MARK: - Init
     
-    func makeUIView(context: Context) -> WKWebView {
-        let webView = WKWebView()
-        webView.navigationDelegate = WebViewCoordinator.shared
-        WebViewCoordinator.shared.webView = webView
-        guard let url else {
-            print("URL не найден")
-            return webView}
-        let request = URLRequest(url: url)
-        webView.load(request)
-        return webView
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        webView?.navigationDelegate = self
     }
-    
-    func updateUIView(_ view: WKWebView, context: Context) {
-        guard let url else {
-            print("URL не найден")
-            return }
-        let request = URLRequest(url: url)
-        view.load(request)
+}
+
+//MARK: - Extension
+
+extension WebViewModel: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        DispatchQueue.main.async {
+            self.isLoading = true
+        }
     }
 }

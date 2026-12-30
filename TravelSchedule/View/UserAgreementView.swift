@@ -12,11 +12,19 @@ import WebKit
 
 struct UserAgreementView: View {
     
+    //MARK: - State properties
+    
+    @State private var isServerError: Bool = false
+    
+    //MARK: - ObservedObjects
+    
+    @ObservedObject var networkMonitor: NetworkMonitor
+    
     //MARK: - Body
     
     var body: some View {
         VStack {
-            WebView()
+            WebView(networkMonitor: networkMonitor)
         }
         .toolbar {
             ToolbarItem(placement: .principal) {
@@ -30,5 +38,5 @@ struct UserAgreementView: View {
 //MARK: - Preview
 
 #Preview {
-    UserAgreementView()
+    UserAgreementView(networkMonitor: NetworkMonitor())
 }

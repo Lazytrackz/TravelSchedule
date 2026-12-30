@@ -11,66 +11,100 @@ import SwiftUI
 
 struct CarrierInfoView: View {
     
-    //MARK: - Binding
+    //MARK: - State properties
     
-    @Binding var carrierInfo: CarrierModel
+    @State private var isServerError: Bool = false
+    
+    //MARK: - ObservedObjects
+    
+    @ObservedObject var carrierInfoViewModel: CarrierInfoViewModel
+    @ObservedObject var networkMonitor: NetworkMonitor
     
     //MARK: - Body
     
     var body: some View {
-        VStack{
-            HStack {
+        ZStack {
+            if networkMonitor.isConnected && !isServerError {
                 VStack {
                     HStack {
-                        Spacer()
-                        Image(carrierInfo.carrierLogoLarge)
-                            .resizable()
-                            .frame(width: 343, height: 104)
-                        Spacer()
-                    }
-                    HStack{
-                        Text(carrierInfo.carrierName)
-                            .background(.ypWhiteIOSDark)
-                            .font(.system(size: 24, weight: .bold))
-                            .foregroundStyle(.ypBlackIOSDark)
-                        Spacer()
-                    }
-                    .padding(.bottom, 16)
-                    HStack{
-                        VStack(alignment: .leading){
-                            Text("E-mail")
-                                .background(.ypWhiteIOSDark)
-                                .font(.system(size: 17, weight: .regular))
-                                .foregroundStyle(.ypBlackIOSDark)
-                            Text(carrierInfo.email)
-                                .background(.ypWhiteIOSDark)
-                                .font(.system(size: 12, weight: .regular))
-                                .foregroundStyle(.ypBlueIOS)
+                        VStack {
+                            HStack {
+                                Spacer()
+                                AsyncImage(url: URL(string: carrierInfoViewModel.carrierInfo.carrierLogo)){ image in
+                                    image.resizable()
+                                        .frame(maxWidth: 343, maxHeight: 104, alignment: .center)
+                                        .aspectRatio(contentMode: .fit)
+                                        .clipped()
+                                }
+                                placeholder: {
+                                    Image(.stub)
+                                        .resizable()
+                                        .frame(maxWidth: 343, maxHeight: 104, alignment: .center)
+                                        .aspectRatio(1, contentMode: .fill)
+                                        .clipped()
+                                }
+                                .background(.ypGrayIOS)
+                                .frame(maxWidth: 343, maxHeight: 104)
+                                Spacer()
+                            }
+                            HStack{
+                                Text(carrierInfoViewModel.carrierInfo.carrierName)
+                                    .background(.ypWhiteIOSDark)
+                                    .font(.system(size: 24, weight: .bold))
+                                    .foregroundStyle(.ypBlackIOSDark)
+                                Spacer()
+                            }
+                            .padding(.bottom, 16)
+                            HStack{
+                                VStack(alignment: .leading){
+                                    Text("E-mail")
+                                        .background(.ypWhiteIOSDark)
+                                        .font(.system(size: 17, weight: .regular))
+                                        .foregroundStyle(.ypBlackIOSDark)
+                                    Text(carrierInfoViewModel.carrierInfo.email)
+                                        .background(.ypWhiteIOSDark)
+                                        .font(.system(size: 12, weight: .regular))
+                                        .foregroundStyle(.ypBlueIOS)
+                                }
+                                Spacer()
+                            }
+                            .padding(.bottom, 16)
+                            HStack{
+                                VStack(alignment: .leading){
+                                    Text("Телефон")
+                                        .background(.ypWhiteIOSDark)
+                                        .font(.system(size: 17, weight: .regular))
+                                        .foregroundStyle(.ypBlackIOSDark)
+                                    Text(carrierInfoViewModel.carrierInfo.phoneNumber)
+                                        .background(.ypWhiteIOSDark)
+                                        .font(.system(size: 12, weight: .regular))
+                                        .foregroundStyle(.ypBlueIOS)
+                                }
+                                Spacer()
+                            }
                         }
                         Spacer()
                     }
-                    .padding(.bottom, 16)
-                    HStack{
-                        VStack(alignment: .leading){
-                            Text("Телефон")
-                                .background(.ypWhiteIOSDark)
-                                .font(.system(size: 17, weight: .regular))
-                                .foregroundStyle(.ypBlackIOSDark)
-                            Text(carrierInfo.phoneNumber)
-                                .background(.ypWhiteIOSDark)
-                                .font(.system(size: 12, weight: .regular))
-                                .foregroundStyle(.ypBlueIOS)
-                        }
-                        Spacer()
-                    }
+                    Spacer()
                 }
-                Spacer()
+            } else {
+                VStack{
+                    Spacer()
+                    if !networkMonitor.isConnected {
+                        InternetErrorView()
+                    } else {
+                        ServerErrorView()
+                    }
+                    Spacer()
+                }
             }
-            Spacer()
         }
         .padding(.leading, 16)
         .padding(.top, 18)
         .background(.ypWhiteIOSDark)
+        .task {
+            await networkMonitor.isOnline()
+        }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text("Информация о перевозчике").font(.system(size: 17, weight: .bold))
@@ -83,5 +117,5 @@ struct CarrierInfoView: View {
 //MARK: - Preview
 
 #Preview {
-    CarrierInfoView(carrierInfo: .constant( CarrierModel(carrierLogo: "brandIcon1", carrierLogoLarge: "brandIcon1Large", carrierName: "РЖД", email: "i.lozgkina@yandex.ru", phoneNumber: "+7 (904) 329-27-71")))
+    CarrierInfoView(carrierInfoViewModel: CarrierInfoViewModel(carrierInfo: CarrierModel(carrierLogo: "", carrierName: "Apple", email: "", phoneNumber: "")), networkMonitor: NetworkMonitor())
 }

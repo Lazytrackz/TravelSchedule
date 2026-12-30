@@ -6,14 +6,16 @@
 //
 
 import Foundation
+import Combine
 
 //MARK: - StoryViewModel
 
-@Observable class StoryViewModel {
+@MainActor
+final class StoryViewModel: ObservableObject {
     
-    //MARK: - Properties
+    //MARK: - Published properties
     
-    var storiesCollection: [StoryCollectionModel]
+    @Published var storiesCollection: [StoryCollectionModel]
     
     //MARK: - Init
     

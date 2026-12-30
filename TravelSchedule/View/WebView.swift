@@ -11,30 +11,53 @@ import SwiftUI
 
 struct WebView: View {
     
-    //MARK: - State
+    //MARK: - State properties
     
-    @State private var viewModel = WebViewCoordinator()
+    @State private var isServerError: Bool = false
+    
+    //MARK: - State StateObject
+    
+    @StateObject var webViewModel = WebViewModel()
+    
+    //MARK: - ObservedObjects
+    
+    @ObservedObject var networkMonitor: NetworkMonitor
     
     //MARK: - Body
     
     var body: some View {
         ZStack {
-            WebViewModel(url: URL(string: "https://yandex.ru/legal/practicum_offer"))
-                .background(.ypWhiteIOSDark)
-            if !WebViewCoordinator.shared.isLoading {
-                ProgressView("Загрузка...")
-                    .progressViewStyle(CircularProgressViewStyle(tint: .ypBlueIOS))
+            if networkMonitor.isConnected && !isServerError {
+                WebViewService(url: URL(string: URLConstants.legalUrl), webViewModel: webViewModel)
+                    .background(.ypWhiteIOSDark)
+                if !webViewModel.isLoading {
+                    ProgressView("Загрузка...")
+                        .progressViewStyle(CircularProgressViewStyle(tint: .ypBlueIOS))
+                }
+            } else {
+                VStack{
+                    Spacer()
+                    if !networkMonitor.isConnected {
+                        InternetErrorView()
+                    } else {
+                        ServerErrorView()
+                    }
+                    Spacer()
+                }
             }
         }
         .onDisappear() {
-            WebViewCoordinator.shared.isLoading.toggle()
+            webViewModel.isLoading.toggle()
         }
         .background(.ypWhiteIOSDark)
+        .task {
+            await networkMonitor.isOnline()
+        }
     }
 }
 
 //MARK: - Preview
 
 #Preview {
-    WebView()
+    WebView(networkMonitor: NetworkMonitor())
 }

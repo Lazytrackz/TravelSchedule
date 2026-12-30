@@ -9,6 +9,6 @@ import Foundation
 
 //MARK: - APIConstants
 
-enum APIConstants {
+enum APIConstants: Sendable {
     static let apikey = "d945c445-93b5-4f95-b47d-8a8f9a89a937"
 }

@@ -7,16 +7,15 @@
 
 import Foundation
 import SwiftUI
+import OpenAPIURLSession
+import Combine
 
 //MARK: - ScheduleViewModel
 
-@Observable class ScheduleViewModel {
+@MainActor
+final class ScheduleViewModel: ObservableObject {
     
     //MARK: - Public properties
-    
-    var schedule: [ScheduleModel]
-    var intervals: [(String, String)] = []
-    var isTransfer: Bool = false
     
     var filteredSchedule: [ScheduleModel] {
         var scheduleArray = [ScheduleModel]()
@@ -40,6 +39,16 @@ import SwiftUI
         return scheduleArray
     }
     
+    //MARK: - Published properties
+    
+    @Published var schedule: [ScheduleModel] = []
+    @Published var intervals: [(String, String)] = []
+    @Published var isTransfer: Bool = false
+    @Published var fromStationCode: String = ""
+    @Published var toStationCode: String = ""
+    @Published var isLoading: Bool = true
+    @Published var isServerError = false
+    
     
     //MARK: - Private properties
     
@@ -49,29 +58,143 @@ import SwiftUI
         return formatter
     }()
     
-    //MARK: - Init
+    private var dateFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "dd MMMM"
+        formatter.locale = Locale(identifier: "ru_RU")
+        return formatter
+    }()
     
-    init() {
-        
-        let schedule1 = ScheduleModel(departureDate: "14 января", departureTime: "22:30", arrivalTime: "08:15", transfer: "С пересадкой в Костроме", duration: "20 часов", carrier: CarrierModel(carrierLogo: "brandIcon1", carrierLogoLarge: "brandIcon1Large", carrierName: "РЖД", email: "i.lozgkina@yandex.ru", phoneNumber: "+7 (904) 329-27-71"))
-        
-        let schedule2 = ScheduleModel(departureDate: "15 января", departureTime: "01:15", arrivalTime: "09:00", transfer: "", duration: "9 часов", carrier: CarrierModel(carrierLogo: "brandIcon2", carrierLogoLarge: "brandIcon1Large", carrierName: "ФГК", email: "i.lozgkina@yandex.ru", phoneNumber: "+7 (904) 329-27-71"))
-        
-        let schedule3 = ScheduleModel(departureDate: "16 января", departureTime: "12:30", arrivalTime: "21:00", transfer: "", duration: "9 часов", carrier: CarrierModel(carrierLogo: "brandIcon3", carrierLogoLarge: "brandIcon1Large", carrierName: "Урал логистика", email: "i.lozgkina@yandex.ru", phoneNumber: "+7 (904) 329-27-71"))
-        
-        let schedule4 = ScheduleModel(departureDate: "14 января", departureTime: "22:30", arrivalTime: "08:15", transfer: "С пересадкой в Костроме", duration: "20 часов", carrier: CarrierModel(carrierLogo: "brandIcon1", carrierLogoLarge: "brandIcon1Large", carrierName: "РЖД", email: "i.lozgkina@yandex.ru", phoneNumber: "+7 (904) 329-27-71"))
-        
-        let schedule5 = ScheduleModel(departureDate: "14 января", departureTime: "22:30", arrivalTime: "08:15", transfer: "С пересадкой в Костроме", duration: "20 часов", carrier: CarrierModel(carrierLogo: "brandIcon1", carrierLogoLarge: "brandIcon1Large", carrierName: "РЖД", email: "i.lozgkina@yandex.ru", phoneNumber: "+7 (904) 329-27-71"))
-        
-        self.schedule = [schedule1, schedule2, schedule3, schedule4, schedule5]
+    private var dateFormatterForRequest: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+    
+    
+    //MARK: - Methods
+    
+    func fetchSearch() {
+        Task {
+            do {
+                print("Fetching search...")
+                let search = try await NetworkService.shared.connect()?.getScheduleBetweenStations(
+                    from: fromStationCode,
+                    to: toStationCode,
+                    date: dateFormatterForRequest.string(from: Date()),
+                    transportTypes: "train",
+                    transfers: true
+                )
+                let scheduleList = search?.segments
+                var searchArray: [SearchModel] = []
+                
+                scheduleList?.forEach({searchArray.append(SearchModel(departureDate: dateToStringConverter($0.departure ?? ""), departureTime: timeToStringConverter( $0.departure ?? ""), arrivalTime: timeToStringConverter($0.arrival ?? ""), hasTransfer: $0.has_transfers ?? false, duration: $0.duration ?? 0, carrier: CarrierModel(carrierLogo: $0.thread?.carrier?.logo ?? "", carrierName: $0.thread?.carrier?.title ?? "n/a", email: $0.thread?.carrier?.email ?? "", phoneNumber: $0.thread?.carrier?.phone ?? ""), details: $0.details?.map({ThreadModel(duration: $0.duration ?? 0, carrierCode: $0.thread?.carrier?.code ?? 0)}) ?? [], transferPoints: $0.transfers?.map({$0.title ?? ""}) ?? [] ))})
+                
+                print("Successfully fetched search")
+                isServerError = false
+                fetchCarrier(searchArray)
+            } catch {
+                isServerError = true
+                print("Error fetching search: \(error)")
+            }
+        }
     }
     
-    
+    func fetchCarrier(_ scheduleArray: [SearchModel]) {
+        Task {
+            do {
+                for segment in scheduleArray {
+                    var totalDuration: Int = 0
+                    var transfers: String = ""
+                    var carrierInfo: CarrierModel
+                    
+                    if segment.hasTransfer == true {
+                        segment.details.forEach({totalDuration += $0.duration})
+                        segment.transferPoints.forEach({transfers += checkTransferPointString($0)})
+                        transfers = checkTransferPointFullString(transfers)
+                        let code = segment.details.first?.carrierCode ?? 0
+                        
+                        print("Fetching carrier...")
+                        let carrier = try await NetworkService.shared.connect()?.getCarrierInfo(code: String(code))
+                        carrierInfo = CarrierModel(carrierLogo: carrier?.carrier?.logo ?? "", carrierName: carrier?.carrier?.title ?? "", email: carrier?.carrier?.email ?? "", phoneNumber: carrier?.carrier?.phone ?? "")
+                    } else {
+                        totalDuration = segment.duration
+                        carrierInfo = segment.carrier
+                        transfers = ""
+                    }
+                    schedule.append(ScheduleModel(departureDate: segment.departureDate, departureTime: segment.departureTime, arrivalTime: segment.arrivalTime, transfer: transfers, duration: durationConverter(totalDuration), carrier: carrierInfo))
+                }
+                isLoading = false
+                isServerError = false
+                print("Successfully fetched carrier")
+            } catch {
+                isLoading = false
+                isServerError = true
+                print("Error fetching carrier: \(error)")
+            }
+        }
+    }
     
     //MARK: - Private methods
+    
+    private func durationConverter(_ durationInSec: Int) -> String {
+        let durationInHours = durationInSec/3600
+        if durationInHours >= 1 {
+            return String.localizedStringWithFormat(
+                NSLocalizedString("hoursCount", comment: "Number of hours"),
+                durationInHours)
+        }else {
+            return "Менее часа"
+        }
+    }
+    
+    private func checkTransferPointString(_ transferPoint: String) -> String {
+        var transferPoint = transferPoint
+        switch transferPoint.last {
+        case "ь" :
+            transferPoint.removeLast()
+            transferPoint.append("и, ")
+            return transferPoint
+        case "а" :
+            transferPoint.removeLast()
+            transferPoint.append("е,")
+            return transferPoint
+        case "о" :
+            transferPoint.append(", ")
+            return transferPoint
+        default:
+            transferPoint.append(",")
+            return transferPoint
+        }
+    }
+    
+    private func checkTransferPointFullString(_ transferPoint: String) -> String {
+        var transferPoint = transferPoint
+        if !transferPoint.isEmpty  {
+            if transferPoint.last == "," {
+                transferPoint.removeLast()
+            }
+        }
+        return "С пересадкой в \(transferPoint)"
+    }
     
     private func timeConverter(_ timeString: String) -> Date {
         guard let time = timeFormatter.date(from: timeString) else { return Date()}
         return time
+    }
+    
+    private func dateToStringConverter(_ string: String) -> String {
+        let isoString = string
+        let formatter = ISO8601DateFormatter()
+        guard let date = formatter.date(from: isoString) else { return ""}
+        return dateFormatter.string(from: date)
+    }
+    
+    private func timeToStringConverter(_ string: String) -> String{
+        let isoString = string
+        let formatter = ISO8601DateFormatter()
+        guard let date = formatter.date(from: isoString) else { return ""}
+        return timeFormatter.string(from: date)
+        
     }
 }

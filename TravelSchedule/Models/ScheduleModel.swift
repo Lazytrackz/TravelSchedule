@@ -9,7 +9,7 @@ import Foundation
 
 //MARK: - ScheduleModel
 
-struct ScheduleModel: Hashable, Identifiable {
+struct ScheduleModel: Hashable, Identifiable, Sendable {
     let id = UUID()
     let departureDate: String
     let departureTime: String

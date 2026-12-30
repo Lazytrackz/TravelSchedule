@@ -37,24 +37,21 @@ struct ScheduleFilterView: View {
     
     @State private var isInternetError: Bool = false
     @State private var isServerError: Bool = false
-    @State private var isMorningCheck = false
-    @State private var isDayCheck = false
-    @State private var isEveningCheck = false
-    @State private var isNightCheck = false
-    @State private var isButtonShow = false
-    @State private var carrierViewModel = ScheduleViewModel()
+    
+    //MARK: - ObservedObjects
+    
+    @ObservedObject var scheduleFilterViewModel: ScheduleFilterViewModel
+    @ObservedObject var scheduleViewModel: ScheduleViewModel
+    @ObservedObject var networkMonitor: NetworkMonitor
     
     //MARK: - Binding properties
     
     @Binding var path: NavigationPath
-    @Binding var isTransfer: Bool
-    @Binding var direction: String
-    @Binding var intervals: [(String, String)]
     @Binding var isFiltered: Bool
     
     //MARK: - Private properties
     
-    private var isChecked: Bool {(!isTransfer || isTransfer) && (isMorningCheck || isDayCheck || isEveningCheck || isNightCheck)
+    private var isChecked: Bool {(!scheduleFilterViewModel.isTransfer || scheduleFilterViewModel.isTransfer) && (scheduleFilterViewModel.isMorningCheck || scheduleFilterViewModel.isDayCheck || scheduleFilterViewModel.isEveningCheck || scheduleFilterViewModel.isNightCheck)
     }
     
     //MARK: - Body
@@ -78,16 +75,16 @@ struct ScheduleFilterView: View {
                                     .foregroundStyle(.ypBlackIOSDark)
                                 Spacer()
                                 if colorScheme == .light {
-                                    Image(isMorningCheck ? .markedCheckboxLight : .emptyCheckboxLight)
+                                    Image(scheduleFilterViewModel.isMorningCheck ? .markedCheckboxLight : .emptyCheckboxLight)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isMorningCheck.toggle()
+                                            scheduleFilterViewModel.isMorningCheck.toggle()
                                         }
                                 }else {
-                                    Image(isMorningCheck ? .markedCheckboxDark : .emptyCheckboxDark)
+                                    Image(scheduleFilterViewModel.isMorningCheck ? .markedCheckboxDark : .emptyCheckboxDark)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isMorningCheck.toggle()
+                                            scheduleFilterViewModel.isMorningCheck.toggle()
                                         }
                                 }
                             }
@@ -97,16 +94,16 @@ struct ScheduleFilterView: View {
                                     .foregroundStyle(.ypBlackIOSDark)
                                 Spacer()
                                 if colorScheme == .light {
-                                    Image(isDayCheck ? .markedCheckboxLight : .emptyCheckboxLight)
+                                    Image(scheduleFilterViewModel.isDayCheck ? .markedCheckboxLight : .emptyCheckboxLight)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isDayCheck.toggle()
+                                            scheduleFilterViewModel.isDayCheck.toggle()
                                         }
                                 }else {
-                                    Image(isDayCheck ? .markedCheckboxDark : .emptyCheckboxDark)
+                                    Image(scheduleFilterViewModel.isDayCheck ? .markedCheckboxDark : .emptyCheckboxDark)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isDayCheck.toggle()
+                                            scheduleFilterViewModel.isDayCheck.toggle()
                                         }
                                 }
                             }
@@ -116,16 +113,16 @@ struct ScheduleFilterView: View {
                                     .foregroundStyle(.ypBlackIOSDark)
                                 Spacer()
                                 if colorScheme == .light {
-                                    Image(isEveningCheck ? .markedCheckboxLight : .emptyCheckboxLight)
+                                    Image(scheduleFilterViewModel.isEveningCheck ? .markedCheckboxLight : .emptyCheckboxLight)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isEveningCheck.toggle()
+                                            scheduleFilterViewModel.isEveningCheck.toggle()
                                         }
                                 }else {
-                                    Image(isEveningCheck ? .markedCheckboxDark : .emptyCheckboxDark)
+                                    Image(scheduleFilterViewModel.isEveningCheck ? .markedCheckboxDark : .emptyCheckboxDark)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isEveningCheck.toggle()
+                                            scheduleFilterViewModel.isEveningCheck.toggle()
                                         }
                                 }
                             }
@@ -135,16 +132,16 @@ struct ScheduleFilterView: View {
                                     .foregroundStyle(.ypBlackIOSDark)
                                 Spacer()
                                 if colorScheme == .light {
-                                    Image(isNightCheck ? .markedCheckboxLight : .emptyCheckboxLight)
+                                    Image(scheduleFilterViewModel.isNightCheck ? .markedCheckboxLight : .emptyCheckboxLight)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isNightCheck.toggle()
+                                            scheduleFilterViewModel.isNightCheck.toggle()
                                         }
                                 }else {
-                                    Image(isNightCheck ? .markedCheckboxDark : .emptyCheckboxDark)
+                                    Image(scheduleFilterViewModel.isNightCheck ? .markedCheckboxDark : .emptyCheckboxDark)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isNightCheck.toggle()
+                                            scheduleFilterViewModel.isNightCheck.toggle()
                                         }
                                 }
                             }
@@ -165,16 +162,16 @@ struct ScheduleFilterView: View {
                                     .font(.system(size: 17, weight: .regular))
                                 Spacer()
                                 if colorScheme == .light {
-                                    Image(isTransfer ? .markedCheckpointLight : .emptyCheckpointLight)
+                                    Image(scheduleFilterViewModel.isTransfer ? .markedCheckpointLight : .emptyCheckpointLight)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isTransfer.toggle()
+                                            scheduleFilterViewModel.isTransfer.toggle()
                                         }
                                 }else {
-                                    Image(isTransfer ? .markedCheckpointDark : .emptyCheckpointDark)
+                                    Image(scheduleFilterViewModel.isTransfer ? .markedCheckpointDark : .emptyCheckpointDark)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isTransfer.toggle()
+                                            scheduleFilterViewModel.isTransfer.toggle()
                                         }
                                 }
                             }
@@ -183,16 +180,16 @@ struct ScheduleFilterView: View {
                                     .font(.system(size: 17, weight: .regular))
                                 Spacer()
                                 if colorScheme == .light {
-                                    Image(!isTransfer ? .markedCheckpointLight : .emptyCheckpointLight)
+                                    Image(!scheduleFilterViewModel.isTransfer ? .markedCheckpointLight : .emptyCheckpointLight)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isTransfer.toggle()
+                                            scheduleFilterViewModel.isTransfer.toggle()
                                         }
                                 }else {
-                                    Image(!isTransfer ? .markedCheckpointDark : .emptyCheckpointDark)
+                                    Image(!scheduleFilterViewModel.isTransfer ? .markedCheckpointDark : .emptyCheckpointDark)
                                         .scaledToFit()
                                         .onTapGesture {
-                                            isTransfer.toggle()
+                                            scheduleFilterViewModel.isTransfer.toggle()
                                         }
                                 }
                             }
@@ -201,7 +198,9 @@ struct ScheduleFilterView: View {
                     }
                     if isChecked {
                         Button(action: {
-                            checkIntervals()
+                            scheduleFilterViewModel.checkIntervals()
+                            scheduleViewModel.isTransfer = scheduleFilterViewModel.isTransfer
+                            scheduleViewModel.intervals = scheduleFilterViewModel.intervals
                             isFiltered = true
                             path.removeLast()
                         }) {
@@ -234,23 +233,13 @@ struct ScheduleFilterView: View {
             }
         }
         .background(.ypWhiteIOSDark)
-    }
-    
-    //MARK: - Private methods
-    
-    private func checkIntervals() {
-        intervals.removeAll()
-        if isMorningCheck {
-            intervals.append((DepartureTimeFrom.morning, DepartureTimeTo.morning))
+        
+        .onAppear() {
+            scheduleFilterViewModel.resetFilter()
         }
-        if isDayCheck {
-            intervals.append((DepartureTimeFrom.day, DepartureTimeTo.day))
-        }
-        if isEveningCheck {
-            intervals.append((DepartureTimeFrom.evening, DepartureTimeTo.evening))
-        }
-        if isNightCheck {
-            intervals.append((DepartureTimeFrom.night, DepartureTimeTo.night))
+        
+        .task {
+            await networkMonitor.isOnline()
         }
     }
 }
@@ -258,5 +247,5 @@ struct ScheduleFilterView: View {
 //MARK: - Preview
 
 #Preview {
-    ScheduleFilterView(path: .constant(NavigationPath()), isTransfer: .constant(true), direction: .constant("abc"), intervals: .constant([("a", "b")]), isFiltered: .constant(true))
+    ScheduleFilterView(scheduleFilterViewModel: ScheduleFilterViewModel(), scheduleViewModel: ScheduleViewModel(), networkMonitor: NetworkMonitor(), path: .constant(NavigationPath()), isFiltered: .constant(false))
 }

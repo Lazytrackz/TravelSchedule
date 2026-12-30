@@ -20,19 +20,24 @@ struct StationView: View {
     @State private var isInternetError: Bool = false
     @State private var isServerError: Bool = false
     @State private var searchText = ""
-    @State var stations: [String]
+    
+    //MARK: - ObservedObjects
+    
+    @ObservedObject var stationViewModel: StationViewModel
+    @ObservedObject var contentViewModel: ContentViewModel
+    @ObservedObject var networkMonitor: NetworkMonitor
     
     //MARK: - Binding properties
     
-    @Binding var station: String
     @Binding var path: NavigationPath
+    @Binding var isFrom: Bool
     
     //MARK: - Private properties
     
-    private var filteredStations: [String] {
-        guard !searchText.isEmpty else { return stations }
-        return stations.filter { station in
-            station.localizedCaseInsensitiveContains(searchText.lowercased())
+    private var filteredStations: [StationModel] {
+        guard !searchText.isEmpty else { return stationViewModel.stations }
+        return stationViewModel.stations.filter { station in
+            station.title.localizedCaseInsensitiveContains(searchText.lowercased())
         }
     }
     
@@ -47,7 +52,7 @@ struct StationView: View {
                         List {
                             ForEach(filteredStations, id: \.self) { station in
                                 HStack {
-                                    Text(station)
+                                    Text(station.title)
                                         .font(.system(size: 17, weight: .regular))
                                         .foregroundStyle(.ypBlackIOSDark)
                                         .background(.ypWhiteIOSDark)
@@ -57,12 +62,18 @@ struct StationView: View {
                                 }
                                 .contentShape(Rectangle())
                                 .onTapGesture {
-                                    self.station += "(\(station))"
+                                    
+                                    if isFrom {
+                                        contentViewModel.fromTextField += "(\(station.title))"
+                                        contentViewModel.fromStationCode = station.code
+                                    }else {
+                                        contentViewModel.toTextField += "(\(station.title))"
+                                        contentViewModel.toStationCode = station.code
+                                    }
                                     path.removeLast(path.count)
                                 }
                                 .listRowBackground(Color.ypWhiteIOSDark)
                                 .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 18))
-                                
                             }
                             .listRowSeparator(.hidden)
                             .frame(height: 60)
@@ -100,7 +111,14 @@ struct StationView: View {
         }
         .toolbarRole(.editor)
         .onChange(of: path) {
-            !path.isEmpty ? station = "" : nil
+            if !path.isEmpty && isFrom {
+                contentViewModel.fromTextField = ""
+            } else if !path.isEmpty && !isFrom {
+                contentViewModel.toTextField = ""
+            }
+        }
+        .task {
+            await networkMonitor.isOnline()
         }
     }
 }
@@ -108,5 +126,5 @@ struct StationView: View {
 //MARK: - Preview
 
 #Preview {
-    StationView(stations: ["a", "b"], station: .constant("abc"), path: .constant(NavigationPath()))
+    StationView(stationViewModel: StationViewModel(), contentViewModel: ContentViewModel(), networkMonitor: NetworkMonitor(), path: .constant(NavigationPath()), isFrom: .constant(false))
 }
