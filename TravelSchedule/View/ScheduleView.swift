@@ -22,11 +22,17 @@ struct ScheduleView: View {
     
     @State private var isInternetError: Bool = false
     @State private var isServerError: Bool = false
-    @State private var carrierViewModel = ScheduleViewModel()
-    @State private var intervals: [(String, String)] = []
     @State private var isFiltered = false
-    @State private var isTransfer = false
-    @State private var carrierInfo: CarrierModel = .init(carrierLogo: "", carrierLogoLarge: "", carrierName: "", email: "", phoneNumber: "")
+    
+    //MARK: - StateObjects
+    
+    @StateObject private var carrierInfoViewModel: CarrierInfoViewModel = CarrierInfoViewModel(carrierInfo: CarrierModel(carrierLogo: "", carrierName: "", email: "", phoneNumber: ""))
+    
+    //MARK: - ObservedObjects
+    
+    @ObservedObject var scheduleViewModel: ScheduleViewModel
+    @ObservedObject var scheduleFilterViewModel: ScheduleFilterViewModel
+    @ObservedObject var networkMonitor: NetworkMonitor
     
     //MARK: - Binding properties
     
@@ -36,9 +42,8 @@ struct ScheduleView: View {
     //MARK: - Body
     
     var body: some View {
-        
         ZStack {
-            if !isInternetError && !isServerError {
+            if networkMonitor.isConnected && !scheduleViewModel.isServerError {
                 VStack {
                     Text(direction)
                         .font(.system(size: 24, weight: .bold))
@@ -47,13 +52,13 @@ struct ScheduleView: View {
                     
                     ZStack {
                         VStack {
-                            if !carrierViewModel.filteredSchedule.isEmpty {
+                            if !scheduleViewModel.filteredSchedule.isEmpty {
                                 List {
-                                    ForEach(carrierViewModel.filteredSchedule) { result in
-                                        ScheduleRow(schedule: result)
+                                    ForEach(scheduleViewModel.filteredSchedule) { result in
+                                        ScheduleRow(schedule: result, scheduleViewModel: scheduleViewModel)
                                             .contentShape(Rectangle())
                                             .onTapGesture {
-                                                carrierInfo = result.carrier
+                                                carrierInfoViewModel.carrierInfo = result.carrier
                                                 path.append(CarrierViewNavigationList.carrierInfoView)
                                             }
                                     }
@@ -79,10 +84,11 @@ struct ScheduleView: View {
                             }
                         }
                         .background(.ypWhiteIOSDark)
+                        
                         VStack{
                             Spacer()
                             Button(action: {
-                                intervals.removeAll()
+                                scheduleViewModel.intervals.removeAll()
                                 isFiltered = false
                                 path.append(CarrierViewNavigationList.scheduleFilterView)
                             }) {
@@ -109,14 +115,16 @@ struct ScheduleView: View {
                         }
                     }
                     .background(.ypWhiteIOSDark)
-                    
+                    .opacity(scheduleViewModel.isLoading ? 0 : 1)
                 }
                 .background(.ypWhiteIOSDark)
                 .padding([.top, .horizontal], 16)
-                
-            }else {
+                ProgressView("Загрузка...")
+                    .progressViewStyle(CircularProgressViewStyle(tint: .ypBlueIOS))
+                    .opacity(scheduleViewModel.isLoading ? 1 : 0)
+            } else {
                 VStack{
-                    if isInternetError {
+                    if !networkMonitor.isConnected {
                         InternetErrorView()
                     } else {
                         ServerErrorView()
@@ -125,29 +133,28 @@ struct ScheduleView: View {
                 }
             }
         }
-        
-        
         .background(.ypWhiteIOSDark)
         .navigationDestination(for: CarrierViewNavigationList.self) { view in
-            
             switch view {
             case .scheduleFilterView:
-                ScheduleFilterView(path: $path, isTransfer: $isTransfer, direction: $direction, intervals: $intervals, isFiltered: $isFiltered)
+                ScheduleFilterView(scheduleFilterViewModel: scheduleFilterViewModel, scheduleViewModel: scheduleViewModel, networkMonitor: networkMonitor, path: $path, isFiltered: $isFiltered)
             case .carrierInfoView:
-                CarrierInfoView(carrierInfo: $carrierInfo)
+                CarrierInfoView(carrierInfoViewModel: carrierInfoViewModel, networkMonitor: networkMonitor)
             }
         }
         .navigationTitle("")
-        .onAppear() {
-            carrierViewModel.intervals = self.intervals
-            carrierViewModel.isTransfer = self.isTransfer
+        .task {
+            if scheduleViewModel.isLoading {
+                scheduleViewModel.schedule.removeAll()
+                scheduleViewModel.fetchSearch()
+            }
+            await networkMonitor.isOnline()
         }
-        
     }
 }
 
 //MARK: - Preview
 
 #Preview {
-    ScheduleView(direction: .constant("dfdf"), path: .constant(NavigationPath()))
+    ScheduleView(scheduleViewModel: ScheduleViewModel(), scheduleFilterViewModel: ScheduleFilterViewModel(), networkMonitor: NetworkMonitor(), direction: .constant(""), path: .constant(NavigationPath()))
 }

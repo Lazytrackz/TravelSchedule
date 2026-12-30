@@ -17,11 +17,9 @@ struct SearchBar: View {
     
     @State private var isSearching: Bool = false
     
-    
     //MARK: - Binding properties
     
     @Binding var searchText: String
-    
     
     //MARK: - Public properties
     

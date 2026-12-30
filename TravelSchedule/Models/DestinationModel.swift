@@ -9,8 +9,8 @@ import Foundation
 
 //MARK: - DestinationModel
 
-struct DestinationModel: Hashable, Identifiable {
+struct DestinationModel: Hashable, Identifiable, Sendable {
     let id = UUID()
     let city: String
-    let station: [String]
+    let stations: [StationModel]
 }

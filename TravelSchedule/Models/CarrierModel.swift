@@ -9,10 +9,9 @@ import Foundation
 
 //MARK: - CarrierModel
 
-struct CarrierModel: Hashable, Identifiable {
+struct CarrierModel: Hashable, Identifiable, Sendable {
     let id = UUID()
     let carrierLogo: String
-    let carrierLogoLarge: String
     let carrierName: String
     let email: String
     let phoneNumber: String

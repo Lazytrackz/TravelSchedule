@@ -15,6 +15,10 @@ struct ScheduleRow: View {
     
     var schedule: ScheduleModel
     
+    //MARK: - ObservedObjects
+    
+    @ObservedObject var scheduleViewModel: ScheduleViewModel
+    
     //MARK: - Body
     
     var body: some View {
@@ -24,9 +28,26 @@ struct ScheduleRow: View {
                     .foregroundStyle(.ypLightGrayIOS)
                 VStack {
                     HStack(spacing: 8) {
-                        Image(schedule.carrier.carrierLogo)
+                        AsyncImage(url: URL(string: schedule.carrier.carrierLogo)){ image in
+                            image.resizable()
+                                .frame(maxWidth: 38, maxHeight: 38, alignment: .center)
+                                .aspectRatio(1, contentMode: .fill)
+                                .clipped()
+                        }
+                        placeholder: {
+                            Image(.stub)
+                                .resizable()
+                                .frame(maxWidth: 38, maxHeight: 38, alignment: .center)
+                                .aspectRatio(1, contentMode: .fill)
+                                .clipped()
+                        }
+                        .background(.ypGrayIOS)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .frame(maxWidth: 38, maxHeight: 38)
+                        
                         VStack(alignment: .leading) {
                             Text(schedule.carrier.carrierName)
+                                .lineLimit(1)
                                 .font(.system(size: 17, weight: .regular))
                                 .foregroundStyle(.ypBlackIOS)
                             Text(schedule.transfer)
@@ -77,6 +98,5 @@ struct ScheduleRow: View {
 //MARK: - Preview
 
 #Preview {
-    ScheduleRow(schedule: ScheduleModel(departureDate: "14 января", departureTime: "22:30", arrivalTime: "08:15", transfer: "С пересадкой в Костроме", duration: "20 часов", carrier: CarrierModel(carrierLogo: "brandIcon1", carrierLogoLarge: "", carrierName: "РЖД", email: "i.lozgkina@yandex.ru", phoneNumber: "+7 (904) 329-27-71")))
-        .padding()
+    ScheduleRow(schedule: ScheduleModel(departureDate: "", departureTime: "", arrivalTime: "", transfer: "", duration: "", carrier: CarrierModel(carrierLogo: "", carrierName: "", email: "", phoneNumber: "")), scheduleViewModel: ScheduleViewModel())
 }

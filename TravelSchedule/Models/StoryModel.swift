@@ -9,7 +9,7 @@ import Foundation
 
 //MARK: - StoryModel
 
-struct StoryModel: Hashable, Identifiable {
+struct StoryModel: Hashable, Identifiable, Sendable {
     let id = UUID()
     let title: String
     let description: String

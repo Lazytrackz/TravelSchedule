@@ -4,7 +4,7 @@ info:
   description: API Яндекс.Расписаний
   version: 3.0.0
 servers:
-- url: https://api.rasp.yandex.net
+- url: https://api.rasp.yandex-net.ru
 tags:
 - name: Список ближайших станций
   description: Список ближайших станций
@@ -123,13 +123,13 @@ paths:
         - name: date
           in: query
           description: Дата в формате YYYY-MM-DD
-          required: false
+          required: true
           schema:
             type: string
         - name: transport_types
           in: query
           description: Тип транспорта (plane, train, bus и т.д.)
-          required: false
+          required: true
           schema:
             type: string
         - name: offset
@@ -153,7 +153,7 @@ paths:
         - name: transfers
           in: query
           description: Включить маршруты с пересадками (true/false)
-          required: false
+          required: true
           schema:
             type: boolean
       responses:
@@ -515,11 +515,11 @@ components:
                     description: Периодичность рейсов, например, "автобус раз в 10-15 минут".
                   begin_time:
                     type: string
-                    format: date-time
+                    format: date
                     description: Время начала движения по нитке.
                   end_time:
                     type: string
-                    format: date-time
+                    format: date
                     description: Время окончания движения по нитке.
               duration:
                 type: integer
@@ -551,6 +551,25 @@ components:
         duration:
           type: integer
           description: Длительность рейса в секундах
+        details:
+          type: array
+          items:
+            type: object
+            properties:
+              thread:
+                $ref: '#/components/schemas/Thread'
+              duration:
+                type: integer
+        transfers:
+          type: array
+          items:
+            type: object
+            properties:
+              title:
+                type: string
+        has_transfers:
+          type: boolean
+          description: Признак наличия пересадок по маршруту.
     Pagination:
       type: object
       properties:
@@ -895,8 +914,7 @@ components:
       properties:
         carrier:
           type: object
-          items:
-            $ref: '#/components/schemas/Carrier'
+          $ref: '#/components/schemas/Carrier'
     AllStationsResponse:
       type: object
       properties:

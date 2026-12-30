@@ -21,7 +21,6 @@ struct StoryView: View {
         ZStack{
             Image(story.storyImage)
                 .resizable()
-                //.scaledToFill()
             VStack {
                 Spacer()
                 VStack(alignment: .leading, spacing: 10) {
